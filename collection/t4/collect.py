@@ -3,13 +3,11 @@ import argparse,json,random,subprocess,sys,zipfile,shutil,tempfile,time
 from pathlib import Path
 SHARED = Path(__file__).resolve().parents[1] / 'shared'
 sys.path.insert(0, str(SHARED))
-from timing_validation import registry,atomic,digest
+from timing_validation import registry,atomic,digest,completed_unit
 
 def checkpoint_unit(output, store, expected):
     """Commit archive then hash receipt; incomplete copies are never resumable."""
-    summary=json.loads(output.with_suffix('.summary.json').read_text())
-    if not summary['complete'] or summary['rows']!=expected or digest(output)!=summary['output_sha256']:
-        raise RuntimeError('Invalid checkpoint output')
+    summary = completed_unit(output, expected)
     label=output.stem
     store.mkdir(parents=True,exist_ok=True)
     archive=store/(label+'.zip')
@@ -17,6 +15,8 @@ def checkpoint_unit(output, store, expected):
     if receipt.exists():
         info=json.loads(receipt.read_text())
         if digest(archive)!=info['archive_sha256']:raise RuntimeError('Persistent checkpoint corrupted')
+        if info['rows'] != expected or info['output_sha256'] != summary['output_sha256']:
+            raise RuntimeError('Local/persistent checkpoint conflict')
         return
     with tempfile.TemporaryDirectory() as td:
         local=Path(td)/(label+'.zip')
@@ -40,17 +40,23 @@ def restore_unit(output, store, expected):
     info=json.loads(receipt.read_text())
     if info['rows']!=expected or digest(archive)!=info['archive_sha256']:
         raise RuntimeError('Persistent checkpoint integrity failure')
-    names={output.stem+s for s in ('.jsonl','.summary.json','.protocol.json')}
-    with zipfile.ZipFile(archive) as z:
-        if set(z.namelist())!=names or z.testzip() is not None:raise RuntimeError('Invalid archive members')
-        for name in names:
-            target=output.parent/name
-            data=z.read(name)
-            if target.exists() and target.read_bytes()!=data:raise RuntimeError('Local/persistent checkpoint conflict')
-            target.write_bytes(data)
-    s=json.loads(output.with_suffix('.summary.json').read_text())
-    if not s['complete'] or s['rows']!=expected or digest(output)!=s['output_sha256']:
-        raise RuntimeError('Restored checkpoint verification failed')
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+        restored = Path(tmp) / output.name
+        members = [restored, restored.with_suffix('.protocol.json'), restored.with_suffix('.summary.json')]
+        with zipfile.ZipFile(archive) as z:
+            if sorted(z.namelist()) != sorted(p.name for p in members):
+                raise RuntimeError('Invalid archive members')
+            for member in members:
+                member.write_bytes(z.read(member.name))
+        summary = completed_unit(restored, expected)
+        if info['output_sha256'] != summary['output_sha256']:
+            raise RuntimeError('Restored data differs from its receipt')
+        for member in members:
+            target = output.parent / member.name
+            if target.exists() and digest(target) != digest(member):
+                raise RuntimeError('Local/persistent checkpoint conflict')
+        for member in members:
+            member.replace(output.parent / member.name)
     return True
 
 
@@ -95,8 +101,7 @@ def main(*, repeat=False):
             n=2 if a.smoke else sum(r['dtype']=='float16' for r in units[(family,shard)][1])
             if not summary.exists():restore_unit(output,store,n)
             if summary.exists():
-                s=json.loads(summary.read_text())
-                if not s['complete'] or s['rows']!=n or s['output_sha256']!=digest(output):raise RuntimeError('Corrupt completed checkpoint')
+                completed_unit(output, n, smoke=a.smoke)
                 checkpoint_unit(output,store,n)
                 continue
             if output.exists():
@@ -108,9 +113,7 @@ def main(*, repeat=False):
             cmd=[sys.executable,'-u',str(worker),'--root',str(root),'--device','T4','--pass-index',str(a.pass_index),'--family',family,'--shard',str(shard),'--output',str(output)]
             if a.smoke:cmd+=['--limit','--repetitions','8']
             subprocess.run(cmd,check=True)
-            s=json.loads(summary.read_text());n=2 if a.smoke else sum(r['dtype']=='float16' for r in units[(family,shard)][1])
-            if not s['complete'] or s['rows']!=n:raise RuntimeError('Incomplete unit')
-            if a.smoke and s['counts'].get('failed',0):raise RuntimeError('T4 smoke failed; production blocked')
+            s = completed_unit(output, n, smoke=a.smoke)
             checkpoint_unit(output,store,n)
             print('Published',family,shard,s['rows'],s['counts'],flush=True)
         atomic(a.output/'status.json',dict(phase='complete',expected_rows=manifest['expected_rows']))

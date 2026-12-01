@@ -1,0 +1,15 @@
+family,mode,cases,pairs,pairs_gap5,no_gap5_cases
+attention,graph,900,32400.0,29322.0,0
+attention,individual,900,32400.0,22240.0,63
+conv2d,graph,378,430920.0,395704.0,0
+conv2d,individual,378,430920.0,369692.0,0
+cross_entropy,graph,504,84672.0,40632.0,68
+cross_entropy,individual,504,84672.0,30886.0,142
+gather,graph,360,259200.0,224304.0,0
+gather,individual,360,259200.0,117024.0,24
+gemm,graph,270,1532520.0,1367730.0,0
+gemm,individual,270,1532520.0,1343632.0,0
+residual_layernorm,graph,666,23976.0,13528.0,122
+residual_layernorm,individual,666,23976.0,8248.0,197
+softmax,graph,504,84672.0,28336.0,152
+softmax,individual,504,84672.0,27612.0,138

@@ -1,0 +1,5 @@
+group,mode,budget,metric,contrast,effect,sim95_low,sim95_high
+all,graph,4,success,target_adaptive_vs_average_fixed,0.9157496782496782,-0.15678453348252108,1.9882838899818776
+all,graph,4,log_ratio,target_adaptive_vs_average_fixed,-0.11407091992333318,-0.2991697487300906,0.07137155272610121
+all,individual,4,success,target_adaptive_vs_average_fixed,-1.300391462891463,-2.430570070674227,-0.17021285510869927
+all,individual,4,log_ratio,target_adaptive_vs_average_fixed,0.24027659850309,-0.3315955681565969,0.8154300234197374

@@ -137,6 +137,48 @@ class DurableCheckpoints(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 self.repeat.restore_unit(restored, store, 1)
 
+    def test_failed_smoke_cannot_be_resumed_as_success(self):
+        with tempfile.TemporaryDirectory() as directory:
+            data = Path(directory) / 'unit.jsonl'
+            data.write_text('{}')
+            data.with_suffix('.protocol.json').write_text('{}')
+            data.with_suffix('.summary.json').write_text(json.dumps({
+                'complete': True, 'rows': 1, 'output_sha256': worker.digest(data),
+                'counts': {'failed': 1},
+            }))
+            worker.completed_unit(data, 1)
+            with self.assertRaisesRegex(RuntimeError, 'Readiness'):
+                worker.completed_unit(data, 1, smoke=True)
+
+    def test_interrupted_publish_and_conflicting_drive_receipt(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            attempt = root / 'attempt'
+            attempt.mkdir()
+            data = attempt / 'measurements.jsonl'
+            target = root / 'unit.jsonl'
+            data.write_text('complete')
+            data.with_suffix('.protocol.json').write_text('{}')
+            data.with_suffix('.summary.json').write_text(json.dumps({
+                'complete': True, 'rows': 1, 'output_sha256': worker.digest(data),
+            }))
+            target.write_text('partial')
+            worker.publish_unit(data, target)
+            self.assertEqual((attempt / 'interrupted-unit.jsonl').read_text(), 'partial')
+            worker.completed_unit(target, 1)
+            with self.assertRaises(FileExistsError):
+                worker.publish_unit(data, target)
+
+            store = root / 'drive'
+            self.repeat.checkpoint_unit(target, store, 1)
+            target.write_text('different measurement')
+            summary = target.with_suffix('.summary.json')
+            summary.write_text(json.dumps({
+                'complete': True, 'rows': 1, 'output_sha256': worker.digest(target),
+            }))
+            with self.assertRaisesRegex(RuntimeError, 'conflict'):
+                self.repeat.checkpoint_unit(target, store, 1)
+
     def test_partial_coverage_and_corrupt_published_data(self):
         report = load_file("h100_timing_report", COLLECTION / "h100/report_timing_validation.py")
         result = report.assess({("H100", 0, "gemm", "w", "c"): {"timing_status": "ok"}}, "H100")

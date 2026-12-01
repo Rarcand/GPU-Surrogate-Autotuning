@@ -1,0 +1,6 @@
+device,bandwidth_gbs,fp32_results_per_sm_cycle,unified_pool_kib,dense_fp16_fp32_tflops
+T4,320,64,96,65
+A100,1555,64,192,312
+H100,2000,128,256,756
+RTXA5000,768,128,128,111.1
+RTX3070-WSL,448,128,128,40.6

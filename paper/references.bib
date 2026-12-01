@@ -1,74 +1,6 @@
-@inproceedings{ansor,
-  author = {Lianmin Zheng and Chengfan Jia and Minmin Sun and Zhao Wu and Cody Hao Yu and Ameer Haj-Ali and Yida Wang and Jun Yang and Danyang Zhuo and Koushik Sen and Joseph E. Gonzalez and Ion Stoica},
-  title = {{Ansor}: Generating High-Performance Tensor Programs for Deep Learning},
-  booktitle = {14th USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
-  year = {2020},
-  month = nov,
-  pages = {863--879},
-  url = {https://www.usenix.org/conference/osdi20/presentation/zheng}
-}
-@inproceedings{neusight,
-  author = {Seonho Lee and Amar Phanishayee and Divya Mahajan},
-  title = {Forecasting {GPU} Performance for Deep Learning Training and Inference},
-  booktitle = {Proceedings of the 30th ACM International Conference on Architectural Support for Programming Languages and Operating Systems, Volume 1 (ASPLOS)},
-  year = {2025},
-  pages = {493--508},
-  doi = {10.1145/3669940.3707265},
-  url = {https://arxiv.org/abs/2407.13853}
-}
-@inproceedings{gptune,
-  author = {Yang Liu and Wissam M. Sid-Lakhdar and Osni Marques and Xinran Zhu and Chang Meng and James W. Demmel and Xiaoye S. Li},
-  title = {{GPTune}: Multitask Learning for Autotuning Exascale Applications},
-  booktitle = {Proceedings of the 26th ACM SIGPLAN Symposium on Principles and Practice of Parallel Programming (PPoPP)},
-  pages = {234--246},
-  year = {2021},
-  doi = {10.1145/3437801.3441621},
-  url = {https://slice.eecs.berkeley.edu/papers/gptune-multitask-learning-for-autotuning-exascale-applications/}
-}
-@article{gpuforecasters,
-  author = {Zaid Khan and Justin Chih-Yao Chen and Jaemin Cho and Elias Stengel-Eskin and Mohit Bansal},
-  title = {{GPU} Forecasters: Language Models as Selective Surrogates for Kernel Runtime Optimization},
-  journal = {arXiv preprint arXiv:2605.31464},
-  year = {2026},
-  doi = {10.48550/arXiv.2605.31464},
-  url = {https://arxiv.org/abs/2605.31464}
-}
-@article{filipovic,
-  author = {Ji{\v r}{\'i} Filipovi{\v c} and Jana Hozzov{\'a} and Amin Nezarat and Jaroslav O{\v l}ha and Filip Petrovi{\v c}},
-  title = {Using Hardware Performance Counters to Speed Up Autotuning Convergence on {GPUs}},
-  journal = {Journal of Parallel and Distributed Computing},
-  year = {2022},
-  month = feb,
-  volume = {160},
-  pages = {16--35},
-  doi = {10.1016/j.jpdc.2021.10.003},
-  url = {https://doi.org/10.1016/j.jpdc.2021.10.003}
-}
-@article{schoonhoven,
-  author = {Richard Schoonhoven and Ben van Werkhoven and Kees Joost Batenburg},
-  title = {Benchmarking Optimization Algorithms for Auto-Tuning {GPU} Kernels},
-  journal = {IEEE Transactions on Evolutionary Computation},
-  year = {2023},
-  volume = {27},
-  number = {3},
-  pages = {550--564},
-  doi = {10.1109/TEVC.2022.3210654},
-  url = {https://arxiv.org/abs/2210.01465}
-}
-@article{atformer,
-  author = {Yang Bai and Mingjun Li and Wendong Xu and Bei Yu},
-  title = {A Learned Performance Model With Transfer Learning Across {GPUs} on Tensorized Instructions},
-  journal = {IEEE Transactions on Parallel and Distributed Systems},
-  volume = {36}, number = {9}, pages = {1904--1919},
-  year = {2025},
-  month = sep,
-  doi = {10.1109/TPDS.2025.3578630},
-  url = {https://www.cse.cuhk.edu.hk/~byu/papers/J141-TPDS2025-ATFormer.pdf}
-}
-
 @inproceedings{willemsen_bo,
   author = {Floris-Jan Willemsen and Rob van Nieuwpoort and Ben van Werkhoven},
-  title = {Bayesian Optimization for Auto-Tuning {GPU} Kernels},
+  title = {{Bayesian} Optimization for Auto-Tuning {GPU} Kernels},
   booktitle = {2021 IEEE/ACM International Workshop on Performance Modeling, Benchmarking and Simulation of High Performance Computer Systems (PMBS)},
   year = {2021},
   pages = {106--117},
@@ -78,21 +10,13 @@
 
 @article{hyperbo,
   author = {Zi Wang and George E. Dahl and Kevin Swersky and Chansoo Lee and Zachary Nado and Justin Gilmer and Jasper Snoek and Zoubin Ghahramani},
-  title = {Pre-trained {Gaussian} Processes for Bayesian Optimization},
+  title = {Pre-trained {Gaussian} Processes for {Bayesian} Optimization},
   journal = {Journal of Machine Learning Research},
   year = {2024},
   volume = {25},
   number = {212},
   pages = {1--83},
   url = {https://www.jmlr.org/papers/v25/23-0269.html}
-}
-@book{gpml,
-  author = {Carl Edward Rasmussen and Christopher K. I. Williams},
-  title = {{Gaussian} Processes for Machine Learning},
-  publisher = {MIT Press},
-  address = {Cambridge, MA, USA},
-  year = {2006},
-  url = {https://gaussianprocess.org/gpml/}
 }
 @article{efficient_global,
   author = {Donald R. Jones and Matthias Schonlau and William J. Welch},
@@ -105,22 +29,64 @@
   doi = {10.1023/A:1008306431147},
   url = {https://doi.org/10.1023/A:1008306431147}
 }
-@inproceedings{film,
-  author = {Ethan Perez and Florian Strub and Harm de Vries and Vincent Dumoulin and Aaron Courville},
-  title = {{FiLM}: Visual Reasoning with a General Conditioning Layer},
-  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
-  year = {2018},
-  volume = {32},
-  number = {1},
-  pages = {3942--3951},
-  doi = {10.1609/aaai.v32i1.11671},
-  url = {https://doi.org/10.1609/aaai.v32i1.11671}
+
+@inproceedings{torring,
+ author={Jacob O. T{\o}rring and Ben van Werkhoven and Filip Petrovi{\v c} and Floris-Jan Willemsen and Ji{\v r}{\'i} Filipovi{\v c} and Anne C. Elster},
+ title={Towards a Benchmarking Suite for Kernel Tuners},
+ booktitle={IEEE International Parallel and Distributed Processing Symposium Workshops}, year={2023}, pages={724--733}, doi={10.1109/IPDPSW59300.2023.00124}}
+@article{goldmines,
+ author={Rithik Sharma and Reese Levine and Zheyuan Chen and Ananthajit Srikanth and Yanwen Xu and Tyler Sorensen},
+ title={{GPU Goldmines}: Tunable {WebGPU} Kernels for Edge {LLM} Inference},
+ journal={arXiv preprint arXiv:2610.17321}, year={2026}, url={https://arxiv.org/abs/2610.17321}}
+@inproceedings{cdmpp,
+ author={Hanpeng Hu and Junwei Su and Juntao Zhao and Yanghua Peng and Yibo Zhu and Haibin Lin and Chuan Wu},
+ title={{CDMPP}: A Device-Model Agnostic Framework for Latency Prediction of Tensor Programs},
+ booktitle={European Conference on Computer Systems}, year={2024}, pages={1054--1074}, doi={10.1145/3627703.3629572}}
+@inproceedings{fasor,
+ author={Hanxian Huang and Xin Chen and Jishen Zhao},
+ title={{Fasor}: A Fast Tensor Program Optimization Framework for Efficient {DNN} Deployment},
+ booktitle={ACM International Conference on Supercomputing}, year={2024}, pages={498--510}, doi={10.1145/3650200.3656631}}
+
+@inproceedings{neusight,
+  author = {Seonho Lee and Amar Phanishayee and Divya Mahajan},
+  title = {Forecasting {GPU} Performance for Deep Learning Training and Inference},
+  booktitle = {Proceedings of the 30th ACM International Conference on Architectural Support for Programming Languages and Operating Systems, Volume 1},
+  year = {2025},
+  pages = {493--508},
+  doi = {10.1145/3669940.3707265}
 }
-@article{counterfactual_jepa,
-  author = {Randall Balestriero and Yann LeCun and Kerda Varaku},
-  title = {Counterfactual World Models: {JEPAs} That Reason About ``{What If}''},
-  journal = {arXiv preprint arXiv:2611.24778},
+
+@inproceedings{gptune,
+  author = {Yang Liu and Wissam M. Sid-Lakhdar and Osni Marques and Xinran Zhu and Chang Meng and James W. Demmel and Xiaoye S. Li},
+  title = {{GPTune}: Multitask Learning for Autotuning Exascale Applications},
+  booktitle = {Proceedings of the 26th ACM SIGPLAN Symposium on Principles and Practice of Parallel Programming},
+  year = {2021},
+  pages = {234--246},
+  doi = {10.1145/3437801.3441621}
+}
+
+@article{gpu_forecasters,
+  author = {Zaid Khan and Justin Chih-Yao Chen and Jaemin Cho and Elias Stengel-Eskin and Mohit Bansal},
+  title = {{GPU} Forecasters: Language Models as Selective Surrogates for Kernel Runtime Optimization},
+  journal = {arXiv preprint arXiv:2605.31464},
   year = {2026},
-  month = nov,
-  url = {https://arxiv.org/abs/2611.24778v1}
+  url = {https://arxiv.org/abs/2605.31464}
+}
+
+@article{fewfit,
+  author = {Robert Hochgraf and Sreepathi Pai},
+  title = {A Few Fit Most: Improving Performance Portability of {SGEMM} on {GPUs} using Multi-Versioning},
+  journal = {arXiv preprint arXiv:2507.15277},
+  year = {2025},
+  url = {https://arxiv.org/abs/2507.15277}
+}
+
+@article{filipovic_counters,
+  author = {Ji{\v r}{\'i} Filipovi{\v c} and Jana Hozzov{\'a} and Amin Nezarat and Jaroslav O{\v l}ha and Filip Petrovi{\v c}},
+  title = {Using hardware performance counters to speed up autotuning convergence on {GPUs}},
+  journal = {Journal of Parallel and Distributed Computing},
+  year = {2022},
+  volume = {160},
+  pages = {16--35},
+  doi = {10.1016/j.jpdc.2021.10.003}
 }

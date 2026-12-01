@@ -7,7 +7,7 @@ units are preserved under attempts/, never counted as published measurements.
 import argparse,fcntl,json,os,random,signal,statistics,subprocess,sys,time
 from datetime import datetime,timezone
 from pathlib import Path
-from timing_validation import registry,FAMILIES,atomic,digest
+from timing_validation import registry,FAMILIES,atomic,digest,completed_unit,publish_unit
 
 
 def main():
@@ -96,11 +96,9 @@ def main():
                 label='%s-%02d'%(family,shard)
                 directory=a.output/('smoke' if a.smoke_only else 'pass-%02d'%pass_index)
                 target=directory/(label+'.jsonl');summary=target.with_suffix('.summary.json')
+                expected=2 if a.smoke_only else len(source[(family,shard)][1])
                 if summary.exists():
-                    s=json.loads(summary.read_text())
-                    expected=2 if a.smoke_only else len(source[(family,shard)][1])
-                    if not s['complete'] or s['rows']!=expected or digest(target)!=s['output_sha256']:
-                        raise RuntimeError('Corrupt completed unit: '+label)
+                    completed_unit(target, expected, smoke=a.smoke_only)
                     continue
                 while time.monotonic()<deadline:
                     serial=idle()
@@ -137,16 +135,8 @@ def main():
                         protocol_path=output.with_suffix('.protocol.json')
                         protocol=json.loads(protocol_path.read_text());protocol['desktop_idle_admission']=dict(profile=last_idle['profile'],baseline_file=str(attempt/'idle-admission.json'),driver=Path(__file__).name)
                         atomic(protocol_path,protocol)
-                    completed=json.loads(output.with_suffix('.summary.json').read_text())
-                    expected=2 if a.smoke_only else len(source[(family,shard)][1])
-                    if not completed['complete'] or completed['rows']!=expected:raise RuntimeError('Incomplete unit')
-                    if a.smoke_only and completed['counts'].get('failed',0):raise RuntimeError('Smoke candidate failed: '+label)
-                    directory.mkdir(parents=True,exist_ok=True)
-                    for suffix in ('.jsonl','.protocol.json','.summary.json'):
-                        src=output if suffix=='.jsonl' else output.with_suffix(suffix)
-                        dst=target if suffix=='.jsonl' else target.with_suffix(suffix)
-                        if dst.exists():raise FileExistsError(dst)
-                        src.replace(dst)
+                    completed = completed_unit(output, expected, smoke=a.smoke_only)
+                    publish_unit(output, target)
                     print('Published',pass_index,label,completed['counts'],'seconds',round(completed['seconds'],1),flush=True)
                     break
                 else:raise TimeoutError('Collection window expired')

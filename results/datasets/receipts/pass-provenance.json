@@ -1,0 +1,182 @@
+{
+  "archive_sha256": "3bde27c93d449e03821c4a4bfe1ef3ac154d74d1012015a0cae34ffb6c827dbd",
+  "devices": {
+    "A100": {
+      "verification": "Both published medians recomputed from 50 CUDA-event samples per mode in each row.",
+      "passes": [
+        {
+          "pass_index": 0,
+          "rows": 30000,
+          "hostname": "c315-006.ls6.tacc.utexas.edu",
+          "device_uuid": null,
+          "protocol_files": 70,
+          "slurm_jobs": [
+            "3614578"
+          ],
+          "example_protocol": "results/timing-validation/a100-native-matched-full/3614578/pass-00/attention-00.protocol.json",
+          "example_protocol_sha256": "a1e0912b605f092732d7b4e8483dfb2c5d1b2a7d871fc71ca36a03f073d5bf98"
+        },
+        {
+          "pass_index": 1,
+          "rows": 30000,
+          "hostname": "c315-006.ls6.tacc.utexas.edu",
+          "device_uuid": null,
+          "protocol_files": 70,
+          "slurm_jobs": [
+            "3614578"
+          ],
+          "example_protocol": "results/timing-validation/a100-native-matched-full/3614578/pass-01/attention-00.protocol.json",
+          "example_protocol_sha256": "34a91db254eefd71c98e4d8554220a4dc21dc730ffa239fbcfec08b11dcaec46"
+        },
+        {
+          "pass_index": 2,
+          "rows": 30000,
+          "hostname": "c315-006.ls6.tacc.utexas.edu",
+          "device_uuid": null,
+          "protocol_files": 70,
+          "slurm_jobs": [
+            "3614578"
+          ],
+          "example_protocol": "results/timing-validation/a100-native-matched-full/3614578/pass-02/attention-00.protocol.json",
+          "example_protocol_sha256": "3812ec60c7aac32968ad0312555573b93adf62b14824cd9b638decda523434fb"
+        }
+      ]
+    },
+    "H100": {
+      "verification": "Both published medians recomputed from 50 CUDA-event samples per mode in each row.",
+      "passes": [
+        {
+          "pass_index": 0,
+          "rows": 30000,
+          "hostname": "c318-002.ls6.tacc.utexas.edu",
+          "device_uuid": "GPU-759eaabf-3588-7f4e-146b-b0a76b43b5ff",
+          "protocol_files": 70,
+          "slurm_jobs": [
+            "3595125"
+          ],
+          "example_protocol": "pass-session-0/pass-00/attention-00.protocol.json",
+          "example_protocol_sha256": "9ca27ed3f6f9d310b395f2859b67d0412a396b43e1ef2ac6587da1dbe7678f81"
+        },
+        {
+          "pass_index": 1,
+          "rows": 30000,
+          "hostname": "c318-002.ls6.tacc.utexas.edu",
+          "device_uuid": "GPU-759eaabf-3588-7f4e-146b-b0a76b43b5ff",
+          "protocol_files": 70,
+          "slurm_jobs": [
+            "3595126"
+          ],
+          "example_protocol": "pass-session-1/pass-01/attention-00.protocol.json",
+          "example_protocol_sha256": "f220d6014cd0d88ea9929734c60daca98e6ded8526e08f21df0b36c2c75d0c6b"
+        },
+        {
+          "pass_index": 2,
+          "rows": 30000,
+          "hostname": "c318-001.ls6.tacc.utexas.edu",
+          "device_uuid": "GPU-fef0b752-37ef-32d5-ddb5-a868fd4344ee",
+          "protocol_files": 70,
+          "slurm_jobs": [
+            "3595127"
+          ],
+          "example_protocol": "pass-session-2/pass-02/attention-00.protocol.json",
+          "example_protocol_sha256": "da1e3fcf4c46aa3768fdbccaad707a07d63fb09b9fb527528b72021d80245e4d"
+        }
+      ]
+    },
+    "RTXA5000": {
+      "verification": "Both published medians recomputed from 50 CUDA-event samples per mode in each row.",
+      "passes": [
+        {
+          "pass_index": 0,
+          "rows": 30000,
+          "hostname": "cybertron2",
+          "device_uuid": "GPU-1ea7943f-3be2-acb7-45d0-853f94963232",
+          "protocol_files": 70,
+          "example_protocol": "results/timing-validation/a5000-cybertron2/pass-00/published/attention-00.protocol.json",
+          "example_protocol_sha256": "61596d107069011f3a89e744098713558a948bde047fac1ae29920a1e24185c6"
+        },
+        {
+          "pass_index": 1,
+          "rows": 30000,
+          "hostname": "cybertron2",
+          "device_uuid": "GPU-1ea7943f-3be2-acb7-45d0-853f94963232",
+          "protocol_files": 70,
+          "example_protocol": "results/timing-validation/a5000-cybertron2/pass-01/published/attention-00.protocol.json",
+          "example_protocol_sha256": "c1ffd2c37a0284a68c966b82c345985356e112eed2c14c79bbf9c0c56ee3c964"
+        },
+        {
+          "pass_index": 2,
+          "rows": 30000,
+          "hostname": "cybertron2",
+          "device_uuid": "GPU-1ea7943f-3be2-acb7-45d0-853f94963232",
+          "protocol_files": 70,
+          "example_protocol": "results/timing-validation/a5000-cybertron2/pass-02/published/attention-00.protocol.json",
+          "example_protocol_sha256": "72e693a7247b3f1ca62433cdc21bbbfe24ffa67c1ed1183d25e2b45a8b4287f8"
+        }
+      ]
+    },
+    "T4": {
+      "verification": "Both published medians recomputed from 50 CUDA-event samples per mode in each row.",
+      "passes": [
+        {
+          "pass_index": 0,
+          "rows": 15000,
+          "hostname": "f0347e6ca727",
+          "device_uuid": null,
+          "protocol_files": 70,
+          "example_protocol": "sources/t4-pass00-colab.zip!pass-00/attention-00.zip!attention-00.protocol.json",
+          "example_protocol_sha256": "b7bb577a0d92f946ef31834e3a15550914585363f69ca76e0efb14fbd3f231b3"
+        },
+        {
+          "pass_index": 1,
+          "rows": 15000,
+          "hostname": "3691e60b5cbd",
+          "device_uuid": null,
+          "protocol_files": 70,
+          "example_protocol": "t4-colab-fp16-pass-01-verified-20261125.zip!attention-00.zip!attention-00.protocol.json",
+          "example_protocol_sha256": "e3de40fbd6f9a7393309d8e6846d5422551c4caa9d9c70e08ab8838da7bb9eb1"
+        },
+        {
+          "pass_index": 2,
+          "rows": 15000,
+          "hostname": "3691e60b5cbd",
+          "device_uuid": null,
+          "protocol_files": 70,
+          "example_protocol": "t4-colab-fp16-pass-02-verified-20261125.zip!attention-00.zip!attention-00.protocol.json",
+          "example_protocol_sha256": "a92c2f64cb71d5580037f4970f4e7f04e6a297f4a3cbedcfa9aee056bd748c84"
+        }
+      ]
+    },
+    "RTX3070-WSL": {
+      "verification": "All six per-candidate mode/pass values checked against the checksum-verified measurements.csv export. Per-sample timings were unavailable in the inspected archives.",
+      "export_receipt": "RTX3070-timing-export.json",
+      "measurements_csv_sha256": "797b38b1fa344e81848d1b378581015b4fa4abe5f4d2b7e77f39550af0423ebd",
+      "export_hostname": "DESKTOP-0LAALBN",
+      "device_uuid": null,
+      "passes": [
+        {
+          "pass_index": 0,
+          "rows": 30000
+        },
+        {
+          "pass_index": 1,
+          "rows": 30000
+        },
+        {
+          "pass_index": 2,
+          "rows": 30000
+        }
+      ]
+    }
+  },
+  "a100_qualification": {
+    "summary_receipt": "native-a100-stability-pilot.json",
+    "slurm_job": "3614440",
+    "slurm_partition": "gpu-a100-dev",
+    "hostname": "c301-003.ls6.tacc.utexas.edu",
+    "device_uuid": "GPU-68905ce7-c192-4b9d-e032-d852548f0dbb",
+    "archived_protocol_sha256": "ed51ae8e3b7e6633186438194e0fe09f4f53124d3b48ecf1ea1dcdbd97b250aa",
+    "candidates": 168,
+    "passed": true
+  }
+}
