@@ -1,0 +1,119 @@
+{
+  "passed": true,
+  "candidates": 168,
+  "clock_failures": [],
+  "controlled": {
+    "attention": {
+      "candidates": 24,
+      "median": 0.003994446430041379,
+      "p90": 0.0542806009499933
+    },
+    "conv2d": {
+      "candidates": 24,
+      "median": 0.005684249380317789,
+      "p90": 0.034250610805232486
+    },
+    "cross_entropy": {
+      "candidates": 24,
+      "median": 0.007588448232691681,
+      "p90": 0.027397241549153066
+    },
+    "gather": {
+      "candidates": 24,
+      "median": 0.005201679201699559,
+      "p90": 0.022787066478760616
+    },
+    "gemm": {
+      "candidates": 24,
+      "median": 0.007330002803382132,
+      "p90": 0.022205192160716973
+    },
+    "residual_layernorm": {
+      "candidates": 24,
+      "median": 0.002865041043276703,
+      "p90": 0.05714290831442704
+    },
+    "softmax": {
+      "candidates": 24,
+      "median": 0.0018743320461695808,
+      "p90": 0.020790058276639354
+    }
+  },
+  "median_limit": 0.05,
+  "p90_limit": 0.1,
+  "short_warm_same_node": {
+    "attention": {
+      "candidates": 24,
+      "median": 0.004189065341671643,
+      "p90": 0.058494203140688344
+    },
+    "conv2d": {
+      "candidates": 24,
+      "median": 0.005774783279673137,
+      "p90": 0.03859981533755545
+    },
+    "cross_entropy": {
+      "candidates": 24,
+      "median": 0.009232654821376961,
+      "p90": 0.027397241549153066
+    },
+    "gather": {
+      "candidates": 24,
+      "median": 0.004171654500609065,
+      "p90": 0.01459858046244287
+    },
+    "gemm": {
+      "candidates": 24,
+      "median": 0.007378554861311333,
+      "p90": 0.03289606610742068
+    },
+    "residual_layernorm": {
+      "candidates": 24,
+      "median": 0.003343320766950447,
+      "p90": 0.05714290831442704
+    },
+    "softmax": {
+      "candidates": 24,
+      "median": 0.002209872523550113,
+      "p90": 0.017241384717566463
+    }
+  },
+  "prior_pilot_other_allocation": {
+    "attention": {
+      "candidates": 24,
+      "median": 5.882914391842926e-05,
+      "p90": 0.01690985904228765
+    },
+    "conv2d": {
+      "candidates": 24,
+      "median": 0.0031333938514428476,
+      "p90": 0.016856753976042107
+    },
+    "cross_entropy": {
+      "candidates": 24,
+      "median": 0.0004450153245206708,
+      "p90": 0.10207940548519745
+    },
+    "gather": {
+      "candidates": 24,
+      "median": 0.00030191398655371677,
+      "p90": 0.005586553347625373
+    },
+    "gemm": {
+      "candidates": 24,
+      "median": 0.0011761909654014724,
+      "p90": 0.011116602745127891
+    },
+    "residual_layernorm": {
+      "candidates": 24,
+      "median": 0.00012796598836112513,
+      "p90": 0.4444444498884831
+    },
+    "softmax": {
+      "candidates": 24,
+      "median": 1.2476959737129744e-05,
+      "p90": 0.002621251975856408
+    }
+  },
+  "median_warmup_seconds": 0.618958
+}

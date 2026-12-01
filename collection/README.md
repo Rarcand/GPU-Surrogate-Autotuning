@@ -14,7 +14,10 @@ launch and a calibrated CUDA graph replay. The [candidate grid](grid/) supplies
 | RTX A5000 | `python collection/rtx-a5000/collect.py --root "$PWD" --uuid GPU_UUID --pass-index 0 --output PATH` | Checks the physical GPU UUID and competing compute processes. Use a separate output path for each pass. |
 | Colab T4 | [Initial pass](t4/collect.py) and [repeat passes](t4/repeat.py) | Supply `--output PATH --checkpoint-dir DRIVE_PATH`. Repeats take `--pass-index 1` or `2`. Use separate locations for each pass. |
 
-TACC launchers expect the project’s Slurm allocation and scratch environment.
+The A100 and H100 launchers use the project’s Slurm allocation and the Python environment at `$SCRATCH/gpu-energy-research/venv/bin/python`. The recorded runs used PyTorch 2.8 and Triton 3.4 on those GPUs. The T4 entry point checks for PyTorch 2.6.0, Triton 3.2.0 and CUDA 12.4.
+The A100 gate checks a pilot from the production partition. A later allocation
+can land on another node. The published full-grid run and the clock pilot ran
+in separate allocations.
 Use the Python entry points with `--help` to inspect their arguments without
 starting a run. Start a fresh output directory when switching from a historical
 collector: checkpoint manifests record the code and registry used for each run.

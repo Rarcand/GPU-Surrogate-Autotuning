@@ -1,4 +1,4 @@
-# Local caches, scheduler output, and LaTeX build intermediates
+# Local caches and scheduler output
 .DS_Store
 __pycache__/
 *.pyc
@@ -6,11 +6,6 @@ __pycache__/
 /slurm-[0-9]*.err
 /*.[0-9]*.out
 /*.[0-9]*.err
-/paper/*.aux
-/paper/*.blg
-/paper/*.log
-/paper/*.out
 
 ._*
-
-/legacy/archive/
+.venv/

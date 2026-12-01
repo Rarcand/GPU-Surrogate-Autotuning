@@ -41,6 +41,31 @@ def atomic(path,value):
     tmp=path.with_suffix('.tmp');tmp.write_text(json.dumps(value,indent=2,allow_nan=False));tmp.replace(path)
 
 
+def completed_unit(output, expected_rows, *, smoke=False):
+    summary = json.loads(output.with_suffix('.summary.json').read_text())
+    if (not summary['complete'] or summary['rows'] != expected_rows
+            or not output.with_suffix('.protocol.json').is_file()
+            or digest(output) != summary['output_sha256']):
+        raise RuntimeError(f'Incomplete or corrupt unit: {output}')
+    if smoke and summary['counts'].get('successful', 0) != expected_rows:
+        raise RuntimeError(f'Readiness candidate failed: {output}')
+    return summary
+
+
+def publish_unit(output, target):
+    # The driver holds the output lock. A summary is the commit marker.
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.with_suffix('.summary.json').exists():
+        raise FileExistsError(target)
+    for suffix in ('.jsonl', '.protocol.json', '.summary.json'):
+        destination = target.with_suffix(suffix)
+        if destination.exists():
+            # An interrupted publish left uncommitted data. Preserve it in the
+            # new attempt directory before replacing it with a complete unit.
+            destination.rename(output.parent / ('interrupted-' + destination.name))
+        output.with_suffix(suffix).rename(destination)
+
+
 def registry(root,device):
     if device not in GPU_NAMES:
         raise ValueError(f"Unknown GPU: {device}")

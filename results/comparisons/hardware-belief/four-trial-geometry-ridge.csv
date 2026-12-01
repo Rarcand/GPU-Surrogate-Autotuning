@@ -1,0 +1,3 @@
+mode,world_model_success_pct,geometry_ridge_success_pct,difference_pp,simultaneous_95_low_pp,simultaneous_95_high_pp
+graph,88.6894213091,88.1088703499,0.5805509591,-0.5054597852,1.6665617034
+individual,62.2171374180,63.8923143807,-1.6751769627,-2.6157173500,-0.7346365754

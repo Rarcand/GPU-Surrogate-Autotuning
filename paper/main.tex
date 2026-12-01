@@ -1,0 +1,222 @@
+\documentclass[conference,letterpaper,10pt]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,booktabs,graphicx}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Transferring GPU Kernel Configurations with Few Shot Measurements},pdfauthor={Ray Arcand, Hannah Lu, Mattan Erez}}
+\title{Transferring GPU Kernel Configurations with Few Shot Measurements}
+\author{\IEEEauthorblockN{Ray Arcand \qquad Hannah Lu\IEEEauthorrefmark{1} \qquad Mattan Erez}
+\IEEEauthorblockA{The University of Texas at Austin\\
+\IEEEauthorrefmark{1}Oden Institute for Computational Engineering and Sciences}}
+\begin{document}
+\maketitle
+\begin{abstract}
+A GPU kernel's fastest configuration can change depending on the device and input workload. Exhaustive autotuning can be used to benchmark every configuration to determine the candidate with lowest latency. However, finding the fastest configuration by exhaustive tuning requires timing every candidate on each new GPU and input shape. We study when a GPU benefits from a different configuration and whether a few local trials yield a kernel nearly as fast as one chosen by exhaustive tuning. To forecast candidate latencies on the new GPU, we use a Gaussian latency surrogate trained on workload timings from other devices. Our experiments cover seven Triton kernel families on five GPU models, with separate passes for selection and scoring. Under CUDA graph replay, per-GPU choices reached the 5\% near-best cutoff more often than a shared configuration in five families. For FP16 residual layer normalization, target specifications favored faster row groupings on H100 and A100. Averaged across families, first-choice FP16 replay success changed by $-0.09$ percentage points. On held-out FP16 workloads under replay, four candidates chosen in advance from source predictions yielded kernels 0.67\% slower in geometric mean than exhaustive local selection. Four adaptive trials improved the surrogate's ranking of unseen kernels under replay. Under the same correlations and observations, anchored ridge and the surrogate retained the same kernel in all 10,746 replay decisions after five trials.
+\end{abstract}
+
+\begin{IEEEkeywords}
+GPU kernel autotuning, performance portability, surrogate models, Bayesian optimization
+\end{IEEEkeywords}
+
+\section{Introduction}
+A GPU autotuner selects an execution configuration for a specific workload by timing candidate configurations of the same kernel. While useful for a single device, changing the GPU or input shape may require repeating the search. Timings from other GPUs can help forecast the fastest configuration on a new device. We study whether a few local trials can yield a kernel nearly as fast as one chosen by exhaustive tuning.
+
+Consider a fused residual layer normalization kernel that adds two matrices and normalizes each row. Each Triton program runs as a thread block. Grouping more rows per program reduces the grid size. A grid large enough to occupy every streaming multiprocessor (SM) on one GPU can leave SMs idle on another.
+
+We use exhaustive timings to measure the benefit of per-GPU choices, then test whether supplying the target specifications improves the surrogate's first choice.
+
+We compare planning four trials in advance versus choosing each trial as timings arrive. After four common trials, each forecaster recommends an untried kernel. We score two choices separately: the kernel the tuner recommends for the fifth trial and the kernel it selects after all five trials.
+
+\section{Experimental design}
+\subsection{Matched workloads and timing passes}
+We compare Turing (T4), Ampere (A100, RTX A5000 and RTX 3070) and Hopper (H100) GPUs. We use FP16 on all five GPUs to compare the same kernel configurations across three GPU generations. The BF16 comparison covers four GPUs on the newer Ampere and Hopper architectures.
+
+
+Each precision covers seven kernel families, 1,000 workloads and 15,000 workload/configuration pairs (Table~\ref{tab:setup}). Workload specifications include tensor dimensions, attention mask mode and gather index locality where applicable. For a given matrix multiplication (GEMM) shape, candidates vary their tile sizes, warp counts and pipeline depth. Gather candidates share each input's index pattern. We sampled the GEMM and row-reduction shapes with a fixed seed.
+
+\begin{table}[!b]\centering\footnotesize
+\caption{Each of three passes yields one median per timing mode for each of 135,000 combinations of GPU, precision, input and configuration.}\label{tab:setup}
+\begin{tabular}{@{}p{.29\columnwidth}p{.63\columnwidth}@{}}\toprule
+Property & Coverage or setting\\\midrule
+Candidates per input & GEMM 48, Conv2D 24, gather 20, softmax and cross-entropy 12 each, attention and residual layer normalization 8 each\\
+GPUs and precisions & H100 PCIe, A100 PCIe 40 GB, RTX A5000 and RTX 3070 in FP16 and BF16. T4 in FP16 only\\
+Environment & RTX 3070 under WSL. All passes used one RTX A5000 board. H100 passes 0 and 1 shared a board, pass 2 used another. PyTorch/Triton 2.6/3.2 on T4, 2.8/3.4 elsewhere\\
+Warm-up & 0.1 s per workload and 10 launches per configuration before timing\\
+Samples per pass & 50 CUDA-event samples per configuration in each mode\\
+Replay pilot & Batches of 8, 32, 128, 512 and 2,048 launches\\\bottomrule
+\end{tabular}
+\end{table}
+
+For individual launches, we record CUDA events around a kernel call from Python and wait for the end event before the next sample. For graph replay, we capture repeated launches on the same buffers. We divide replay time by the smallest batch in Table~\ref{tab:setup} whose median reaches 0.75 ms, using the largest if none does. We counterbalance mode order and check outputs before and after timing.
+
+At fixed input, precision and mode, let $t_{dcp}$ denote the median latency of candidate $c$ on GPU $d$ in pass $p$. Exhaustive local tuning takes the fastest candidate per GPU. The shared selector chooses a single candidate minimizing the mean $\log(t_{dcp}/\min_j t_{djp})$ across eligible GPUs, including the target, with equal device weights.
+
+
+Since timing variation can change the winner, we select configurations on a selection pass $p$ and evaluate them on a separate scoring pass $q$. Each of the three passes serves once as $p$, with each of the other two serving as $q$, giving six ordered pairs. A budgeted tuner sees only the timings it requests on $p$. The shared and local selectors break ties by taking the first tied configuration in grid order. We define a selected configuration as \emph{near-best} if its latency on $q$ is within 5\% of the full-grid minimum on that pass. We then divide the shared choice's latency by the local choice's latency on $q$ and report the geometric mean of these ratios.
+
+\subsection{Choosing the first kernel on a held-out GPU}
+We withhold the target GPU and sort workloads within each family by a static size measure. The first split assigns the largest 199 workloads to testing, the next 199 to validation and the remaining 602 to training. For GEMM, the largest training $MNK$ is $1.26\times10^9$ and the smallest test $MNK$ is $3.02\times10^9$. The second split tests on the first split's validation workloads, excludes its test workloads and uses 482 for training and 120 for validation. The 398 test workloads span 336 distinct dimension tuples within families and 3,582 device/workload/precision combinations per mode. Two gather test workloads share dimensions with a training workload and differ in index locality. The \href{https://github.com/Rarcand/GPU-Surrogate-Autotuning/blob/c5b57ce60f26df1650e65c3a36e302183d242a67/results/datasets/gpu-tuning-five-device-current.zip}{five-GPU dataset} contains the measured pass medians. The accompanying artifact includes the split assignments, analysis code and per-workload results.
+
+On each source GPU and training workload, we take the median of each candidate's three pass medians and divide by the minimum across candidates. Ridge regression predicts the log ratio from shape, configuration and device features, including blocks per SM, thread-limited block residency and working set relative to L2 capacity. We transform each feature $x$ by $\log(1+x)$, standardize it and fit separately by family, precision and mode.
+
+The \emph{target profile} predicts candidate log ratios using the new GPU's specifications. The \emph{source average} evaluates the same workload with each source GPU's specifications and averages predictions by candidate. Both recommend the lowest predicted ratio.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=.90\textwidth]{architecture_bridge.pdf}
+\caption{Differences in near-best rate (percentage points) on the same held-out FP16 workloads under CUDA graph replay. Left, local selection minus shared selection using exhaustive timings from all eligible GPUs, including the target. Right, target-profile minus source-average success before the first target timing. Error bars give simultaneous 95\% intervals across the seven families within each panel. Both bounds are zero for softmax and cross-entropy in the right panel.}
+\label{fig:bridge}
+\end{figure*}
+
+\subsection{Using a target timing to choose another kernel}
+If two tiles both run faster than predicted on the same source inputs, a fast target timing for one can lower the prediction for the other. For a given input and GPU, the Gaussian surrogate models the candidate log latencies jointly. Timing one candidate gives a noisy observation of its log latency and updates the predictions for the others through their covariance. On each source GPU and training input, we subtract the regression predictions from the observed log ratios, then subtract the mean residual across candidates. Averaging the outer products of these residual vectors over source inputs and GPUs gives $C$, from which we construct the prior covariance
+\[
+ K=0.75C+0.25\operatorname{diag}\!\left(\max(C_{ii},0.025^2)\right)+25\mathbf1\mathbf1^\top .
+\]
+The first two terms retain three quarters of each off-diagonal covariance and raise variances below $0.025^2$ toward that threshold. The regression predicts relative latency. The last term lets a measurement in log milliseconds shift all candidates to the target time scale. Given prior profile $\mu$, trial indices $I$ and observed log latencies $y_I$, the updated mean is
+\[
+ \mu+K_{:,I}(K_{I,I}+0.05^2\mathbf I)^{-1}(y_I-\mu_I).
+\]
+
+Only the candidate-specific covariances can change the ranking after a trial. We use observation noise with standard deviation $0.05$ in log latency. The adaptive tuner first measures the candidate with the lowest prior mean, then maximizes expected improvement~\cite{efficient_global}, the expected decrease below the best observed log latency with zero credit for slower outcomes. To plan a fixed order, we use prior predictions as hypothetical observations. Each planned trial reduces uncertainty for correlated candidates while leaving their means fixed. Both tuners keep their fastest kernel on pass $p$.
+
+\subsection{Comparing predictions after common trials}
+The adaptive tuner chooses four trials using the target profile for the first and expected improvement for the rest. Each forecaster receives those same configurations and timings, then recommends the remaining candidate with the lowest predicted latency. Every grid has at least four candidates left. For absolute latency forecasts, we center the target profile and add the mean log latency from a second ridge model trained on source input shapes and configuration geometry. Both ridge models use a penalty of 30.
+
+We compare the Gaussian surrogate with anchored ridge to test whether predicting latency differences leads to the same fifth recommendation. Both methods use the same four target timings and the same source residual covariance. Anchored ridge takes the first trial as its reference and uses the other three candidates’ log-latency differences from that reference to predict the differences for untried candidates. The offset-only predictor gives a baseline for keeping the original ranking: it shifts all predicted log latencies by the same amount. Nearest-source matching uses the four timings to identify workloads with similar timing patterns. It selects the four source grids closest to the target in squared Euclidean distance over the centered log timings, shifts each grid to the target’s mean over the four trials, and averages their log latencies for each untried candidate.
+
+\noindent\emph{Uncertainty.} In the transfer experiments we resample workload specifications within each family and test size range, keeping devices, precisions, pass pairs and policies together. Devices have equal weight within precision, and test ranges have equal weight within family. We weight precisions and families equally when pooling. For each forecaster pair, 48 simultaneous intervals cover all-pair accuracy, accuracy on pairs separated by over 5\%, and absolute log error across two modes and seven families plus their mean. Inference is conditional on the environments, fits and passes.
+
+\section{The cost of sharing a kernel configuration}
+For the full set of 1,000 workloads, we average over devices and pass pairs within workloads, then over workloads within families. Each family has equal weight. Under FP16 graph replay, sharing increased geometric mean latency by 1.66\% relative to local selection (paired 95\% interval, 1.49--1.84\%). The shared choice came within 5\% of the scoring-pass minimum in 75.51\% of cases, compared with 86.88\% for the local choice. Choosing each target's configuration from exhaustive timings on the other four GPUs for that input reduced FP16 replay success to 70.43\%. Across the four BF16 GPUs, sharing increased latency by 1.22\% and reduced the near-best rate from 89.57\% to 80.07\%.
+
+For GEMM, Conv2D, attention, gather and residual layer normalization, local selection met the cutoff more often on every pair of replay passes in both precisions. For softmax and cross-entropy, the ordering depended on which passes we used. The shared selector minimizes mean log slowdown, so it can sacrifice a near-best result on one GPU for a large latency saving on another. We repeated the comparison with the shared configuration that met the cutoff on the most GPUs on the selection pass, using mean log slowdown to break ties. Local selection still led in the same five families. Against this coverage-based shared choice, the local near-best rate across all seven families was higher by 9.71 percentage points in FP16 and 8.40 points in BF16.
+
+Under individual launch, a second pass selected the same local FP16 winner in 18.2\% of cases, compared with 61.1\% under replay. Sharing increased individual-launch latency by 0.46\% overall, although the shared kernel ran faster on some pass pairs. Local and shared choices met the cutoff in 63.00\% and 59.42\% of cases, respectively.
+
+\section{Reusing tuning results on a new GPU}
+\subsection{Choosing four candidates for each input shape}
+The portfolio reuses four candidates across workloads in each family, precision, mode and fold. We add candidates greedily by training cases covered within 5\% of the minimum, breaking ties by mean log slowdown. The \emph{four lowest} list takes the four smallest regression predictions. Fixed and adaptive searches use expected improvement after the first trial. For random search we compute the exact expectation over four draws without replacement, breaking ties by draw order.
+
+\begin{table}[tb]\centering\footnotesize
+\caption{Graph replay on 398 held-out workloads. Fixed lists are planned before timing. Adaptive searches use each timing to choose the next trial. Both keep their fastest measured kernel. Near-best means within 5\% of the scoring-pass minimum. Ratio is geometric mean latency relative to that minimum.}\label{tab:return}
+\setlength{\tabcolsep}{3pt}\begin{tabular}{@{}lrrrr@{}}\toprule
+& \multicolumn{2}{c}{FP16} & \multicolumn{2}{c}{BF16}\\\cmidrule(lr){2-3}\cmidrule(l){4-5}Selection rule & Near-best (\%) & Ratio & Near-best (\%) & Ratio\\\midrule
+\multicolumn{5}{@{}l}{\emph{Full grid, one winner across GPUs or one per GPU}}\\
+Exhaustive, one shared choice & 78.30 & 1.038 & 83.09 & 1.030\\
+Exhaustive, local choice & 91.30 & 1.019 & 94.61 & 1.013\\\midrule
+\multicolumn{5}{@{}l}{\emph{Four candidates timed on the target GPU}}\\
+Uniform random, four trials & 59.17 & 1.106 & 61.09 & 1.101\\
+Reusable source portfolio & 81.15 & 1.035 & 82.19 & 1.033\\
+Source average, four lowest & 85.68 & 1.028 & 89.49 & 1.021\\
+Source average, fixed order & 86.42 & 1.026 & 89.13 & 1.022\\
+Source average, adaptive order & 86.82 & 1.025 & 89.05 & 1.021\\
+Target profile, fixed order & 84.79 & 1.031 & 89.22 & 1.021\\
+Target profile, adaptive order & 86.90 & 1.027 & 90.47 & 1.019\\\bottomrule
+\end{tabular}\end{table}
+
+Against the reusable coverage portfolio, the shape-specific list planned by expected improvement raised replay success from 81.15\% to 86.42\% in FP16 and by 6.93 points in BF16 (Table~\ref{tab:return}). Geometric mean latency fell by 0.87\% $[0.42,1.31]$ and 1.03\% $[0.38,1.69]$, respectively. The list also had higher replay success than portfolios trained to minimize mean log slowdown. The 128-contrast intervals included zero for latency in both precisions under individual launch.
+
+Gather accounted for 73\% of the FP16 gain over the reusable portfolio. Against the best of 4,845 gather portfolios by training coverage, the shape-specific list gained 19.50 points $[9.71,29.29]$ in FP16 and 16.77 $[8.12,25.43]$ in BF16 (16 simultaneous contrasts). Resampling the 40 workloads by their 18 dimension tuples, keeping locality variants together across splits, widened these intervals to $[6.04,32.96]$ and $[5.08,28.46]$ (20,000 draws, same weights and contrasts). The list also beat the exact minimum-slowdown portfolio in both precisions. For GEMM, both intervals against the greedy portfolio included zero.
+
+Even against portfolios built from the eight nearest training shapes per source GPU, the list gained 4.28 replay success points $[1.14,7.42]$ in FP16 and 3.76 $[0.55,6.96]$ in BF16 (64 simultaneous contrasts). Both individual-launch latency intervals included zero.
+
+With the model and selection rule fixed, using the test shape instead of averaging each candidate's predictions over training shapes raised replay success from 67.25\% to 86.42\% in FP16 and from 71.33\% to 89.13\% in BF16. Both precisions showed gains for Conv2D, GEMM and gather with intervals above zero. Among reusable lists, optimizing training coverage outperformed averaging predictions.
+
+The four lowest ridge predictions already reached the replay cutoff in 85.68\% of FP16 and 89.49\% of BF16 cases. Planning the list by expected improvement changed success by $+0.74$ points $[-0.57,2.04]$ in FP16 and $-0.36$ $[-1.48,0.76]$ in BF16. Geometric mean latency changed by $-0.22\%$ $[-0.48,0.05]$ and $+0.08\%$ $[-0.06,0.22]$, respectively (64 simultaneous contrasts).
+
+Four trials covered half the attention and residual normalization grids but only four of 48 GEMM configurations. Under FP16 replay, the fixed source-average list reached the near-best cutoff in 65.57\%, 77.62\%, 86.42\% and 89.75\% of cases at one, two, four and eight trials. At four trials its geometric mean latency exceeded exhaustive local selection by 0.67\% $[0.18,1.16]$ with equal family weights. For GEMM, however, four trials reached the cutoff in 61.89\% of cases versus 88.11\% with exhaustive selection. Four adaptive target-profile trials gave a 0.74\% latency gap $[0.43,1.04]$ (256 simultaneous comparisons). Because some A100 timings varied across passes, we rescored the fixed list without A100, keeping the fitted models. The gap was 0.75\%.
+
+Across precisions, adaptive target-profile selection changed replay latency by $-0.11\%$ $[-0.30,0.07]$ relative to the fixed source-average list. Geometry ridge chose its own trials from shape and configuration features, anchoring updates to its first timing. Surrogate and geometry ridge success reached 88.69\% and 88.11\% under replay, versus 62.22\% and 63.89\% under individual launch. The differences were $+0.58$ points $[-0.51,1.67]$ and $-1.68$ $[-2.62,-0.73]$, respectively (95\% intervals simultaneous across modes).
+
+\subsection{Choosing the first kernel from device specifications}
+Across 398 held-out workload specifications, per-GPU selection beat the shared choice by 12.99 percentage points in FP16 replay success (Fig.~\ref{fig:bridge}). Using the target specifications in place of the source average changed first-choice success by $-0.09$ points $[-2.33,2.15]$ (95\% interval across 192 contrasts). Under individual launch, first-choice success fell by 4.91 points in FP16 and 3.65 in BF16.
+
+For a $128\times1{,}024$ FP16 residual normalization input with eight warps per program, grouping two rows instead of one cut the grid from 128 blocks to 64. That grid has fewer blocks than the H100 has SMs (114) but more than the T4 has SMs (40). Across three replay passes, the two-row kernel ran 13.0--14.3\% slower on H100 and 5.5--6.3\% faster on T4. We did not measure block residency during execution.
+
+Even when both GPUs shared a fast kernel, the target profile could steer one away from it. On a held-out $1{,}536\times1{,}536$ input, two rows met the replay cutoff on all three passes on both GPUs. The H100 choice moved from four rows to two. The T4 choice moved from two to eight and missed the cutoff each time.
+
+For 74 FP16 normalization inputs on five GPUs, the target profile changed row grouping in 138 of 370 choices and always preserved warp count. It consistently chose fewer rows when it changed the H100 or A100 configuration, reducing latency on average. On RTX 3070 and T4 it chose more rows and latency rose (Table~\ref{tab:rows}). Across devices, normalization success rose from 67.6\% to 77.8\% in FP16 and from 72.2\% to 84.0\% in BF16. Geometric mean latency fell by about 1.5\% in both precisions relative to the source average.
+
+\begin{table}[tb]\centering\footnotesize
+\caption{First FP16 replay choice for residual layer normalization, before any target timing. Fewer and More count inputs where the target specifications change the row grouping relative to the source average. Near-best rate and geometric mean latency include all 74 inputs per GPU.}\label{tab:rows}
+\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}lrrrr@{}}\toprule
+& \multicolumn{2}{c}{Rows per program} & \multicolumn{2}{c}{Change across all inputs}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+GPU & Fewer & More & Near-best (pp) & Latency (\%)\\\midrule
+H100 & 40 & 0 & +29.73 & $-3.79$\\
+A100 & 25 & 0 & +21.17 & $-4.35$\\
+RTX A5000 & 18 & 3 & +7.66 & $-0.35$\\
+RTX 3070 & 0 & 11 & $-1.80$ & +0.23\\
+T4 & 0 & 41 & $-5.41$ & +0.78\\\bottomrule
+\end{tabular}\end{table}
+
+To trace the changes to grid size and residency features, we set only those features to their target values, including blocks per SM and the fraction of SM thread capacity used by a block. Keeping other transformed features at their source averages reproduced 136 of the 138 row-group changes. It also changed 41 of the 232 choices on which the full target profile and source average agreed.
+
+In FP16 gather, widening a tile from 32 to 64 embedding columns reduced geometric mean replay latency by 33.6\% on T4 and 25.4\% on H100 with other settings fixed. Both profiles chose the same width in every matched pair. Across complete configurations, the target profile reduced first-choice success for gather and GEMM.
+
+Attention programs process a group of query rows, stepping through the keys one tile at a time. Doubling the FP16 key tile from 32 to 64 positions reduced latency by 29.1\% on H100 and 16.5\% on T4. Yet all 65 changes in first choice affected query tile height alone, preserving key width and warp count. Target-profile success rose by 6.27 points.
+
+\subsection{Reusing device specifications and reference timings}
+We used ridge regression to predict the original model's errors from GPU specifications, fitting each configuration's correction to its average error on each source GPU. Adding per-SM arithmetic throughput, unified cache/shared-memory capacity and dense FP16 Tensor Core throughput to SM count, bandwidth and L2 capacity changed four-trial replay success by $-0.23$ points $[-0.65,0.19]$. For FP16 GEMM, Conv2D and attention, the Tensor Core term reduced mean absolute percentage error on untried kernels by 1.05 points $[0.93,1.17]$ after four common trials. When tuners chose their own four trials, the success difference was $+1.67$ points $[-0.36,3.70]$. Several specifications covary, and all GPUs have the same register count per SM.
+
+We also estimated the target latency profile from nearby training shapes on each source GPU. Weighting these profiles by hardware similarity reduced first-trial replay latency by 0.85\% $[0.43,1.27]$ relative to equal weighting. After four trials, near-best success was 84.72\% with hardware weighting and 85.24\% with equal weighting.
+
+For calibration, each fold reused 14 target timings across test inputs on the same GPU, precision and timing mode. We timed two configurations on one training-range input per family. After four trials per test input, calibration changed replay success by $+0.55$ points $[-0.08,1.17]$ and selected latency by $-0.004\%$ $[-0.114,0.106]$ relative to the uncalibrated tuner. Using only the two same-family timings changed success by $+0.44$ points $[-0.02,0.90]$.
+
+\subsection{Choosing a fifth kernel and scoring the kernel retained}
+After four common adaptive target-profile trials, we scored how each forecaster ordered pairs of untried kernels. Table~\ref{tab:forecast} counts pairs separated by more than 5\% on the scoring pass. In 347 of 3,582 replay cases, no pair met that threshold on any pass rotation. Within each family and size range, accuracy is the weighted fraction of eligible pairs ordered correctly, giving ties half credit.
+
+The four timings improved the surrogate's ordering of separated replay pairs by 2.69 points $[2.00,3.37]$ over the prior ranking and of all pairs by 2.13 points $[1.66,2.61]$. For separated pairs, the gain intervals excluded zero in GEMM, Conv2D, attention and residual layer normalization. Gather already reached 96.72\% under the prior (Table~\ref{tab:forecast}). Anchored ridge came within 0.004 points of the surrogate's replay ordering accuracy, though the surrogate's mean absolute log error was 0.0049 lower. Under individual launch, the gain over the prior on separated pairs was 0.47 points $[-0.13,1.07]$.
+
+\begin{table}[t]\centering\footnotesize
+\caption{Pairwise ordering accuracy after four common graph-replay trials, with equal weight for FP16 and BF16. The slower kernel in each pair took over 5\% longer on the scoring pass. Accuracy (\%) compares the prior and updated rankings with that measured order. Gain intervals cover 48 endpoints across both timing modes.}\label{tab:forecast}
+\setlength{\tabcolsep}{3pt}\begin{tabular}{lrrr}\toprule
+Family & Offset only & Surrogate & Gain, pp [95\% interval]\\\midrule
+GEMM & 81.84 & 87.04 & $5.21\ [4.57,5.84]$\\
+Conv2D & 83.80 & 88.26 & $4.46\ [3.40,5.52]$\\
+Attention & 85.96 & 89.46 & $3.50\ [1.89,5.10]$\\
+Residual layer norm. & 80.52 & 83.91 & $3.39\ [0.63,6.15]$\\
+Gather & 96.72 & 96.72 & $0.00\ [-0.14,0.14]$\\
+Softmax & 84.52 & 84.90 & $0.38\ [-0.95,1.71]$\\
+Cross-entropy & 83.30 & 85.18 & $1.88\ [-1.23,5.00]$\\\midrule
+Overall & 85.24 & 87.92 & $2.69\ [2.00,3.37]$\\\bottomrule
+\end{tabular}\end{table}
+
+Among the untried kernels, a random fifth pick reached the 5\% cutoff in 31.31\% of replay cases. Using the source covariance raised fifth-pick replay success from 67.39\% with the offset-only predictor to 73.88\%, a gain of 6.50 points $[4.23,8.77]$. The individual-launch gain was 0.33 points $[-0.85,1.52]$. Against nearest-source matching, the surrogate gained 7.44 points $[3.82,11.07]$ on the fifth replay trial (Table~\ref{tab:fifth}).
+
+Anchored ridge uses the same four observations and source correlations as the Gaussian surrogate. Taking differences from the first timing removes the common offset. Over three selection passes per device/workload/precision combination (10,746 replay decisions), the updates differed on one fifth recommendation and always retained the same kernel. Under individual launch they retained different kernels twice in 10,746 decisions.
+
+\begin{table}[tb]\centering\footnotesize
+\caption{Replay success within 5\% of the scoring-pass minimum. The fifth trial competes against the remaining kernels. The fastest measured kernel after five trials competes against the full grid. Families, size ranges and precisions have equal weight.}\label{tab:fifth}
+\begin{tabular}{@{}lrr@{}}\toprule
+& \multicolumn{2}{c}{Near-best on the scoring pass (\%)}\\
+\cmidrule(l){2-3}
+Forecaster & Fifth trial alone & Best of five trials\\\midrule
+Offset only & 67.39 & 89.17\\
+Gaussian surrogate & 73.88 & 89.83\\
+Anchored ridge & 73.88 & 89.83\\
+Nearest-source matching & 66.44 & 90.08\\\bottomrule
+\end{tabular}\end{table}
+
+Most fifth trials left the earlier winner in place. The surrogate kept its fifth pick in 855 of 10,746 replay decisions and nearest source in 983 (weighted rates 9.89\% and 10.87\%). The surrogate moved 1.66\% of weighted cases inside the scoring-pass cutoff and 0.53\% outside, versus 1.91\% and 0.51\% for nearest source. Retained success improved by 1.14 points $[0.40,1.88]$ over stopping at four and by 0.65 $[0.10,1.20]$ over an offset-only fifth pick. Against nearest source, the difference was $-0.26$ points $[-0.91,0.39]$ (32 simultaneous endpoints per comparison). Arithmetic mean latency ratios relative to the scoring-pass minimum were 1.0234 for the surrogate and 1.0218 for nearest source, a difference of $0.00163\ [0.00010,0.00315]$.
+
+Repeating the comparison with four fixed source-average probes gave a similar replay result. Against nearest source, the surrogate gained 9.81 points $[6.36,13.27]$ on the fifth recommendation and differed by $-0.38$ points $[-0.98,0.21]$ on retained success. Under individual launch, nearest source led in retained success by 0.77 points $[0.08,1.47]$.
+
+\section{Related work}
+T{\o}rring et al.~\cite{torring} test whether one GPU's winning configuration transfers to another. Hochgraf and Pai select an offline portfolio for single-precision matrix multiplication across GPUs and sizes~\cite{fewfit}. Sharma et al.\ seed searches on new GPUs at known matrix sizes or reuse nearby sizes on known GPUs~\cite{goldmines}. We hold out the GPU and select test workloads by size.
+
+Device specifications are available before the tuner runs its first kernel. NeuSight estimates tile utilization from device characteristics to predict training and inference time~\cite{neusight}. CDMPP predicts tensor program latency from program structure and device specifications~\cite{cdmpp}. Fasor characterizes a target by timing signature programs~\cite{fasor}, while Filipovi\v{c} et al.\ use hardware counters collected during tuning with a model trained on another GPU~\cite{filipovic_counters}. We measure the value of a device description before the first trial, then test what timings on a reference input or the test input add to the choice.
+
+Willemsen et al.\ use Bayesian optimization to choose among discrete GPU kernel configurations~\cite{willemsen_bo}. Measurements from related tasks guide search through GPTune's multitask Gaussian process~\cite{gptune} or the Gaussian process prior that HyperBO learns across objectives~\cite{hyperbo}. To evaluate a ranking by predicted speedup, Khan et al.\ measure the best speedup recovered within a search budget~\cite{gpu_forecasters}. After four common timings, we score the fifth recommendation against the remaining candidates and the fastest measured of five against the full grid, both on an independent pass.
+
+\section{Discussion and conclusion}
+Each fit held out its test GPU and workloads. All GPU environments informed the design, and earlier comparisons used both test ranges. Intervals describe variation across workload specifications. Hardware and software covary on T4 and the RTX 3070 under WSL. Offline search assumes order-independent timings and excludes search and compilation overhead. Four trials cover half the attention and residual normalization grids but one twelfth of GEMM.
+
+Five families benefited from per-GPU selection under replay. For FP16 residual layer normalization, target specifications favored faster, smaller row groups on H100 and A100 and slower, larger groups on T4. The gains and losses across families largely canceled in the average first-choice replay success rate. Four trials planned from source-average predictions improved on a reusable family-wide list and came within 0.67\% of exhaustive local selection in geometric mean FP16 latency. Across precisions, adaptive target-profile selection showed no clear replay latency advantage over the fixed shortlist.
+
+Under graph replay, four common adaptive trials improved the surrogate's rankings of untried kernels. Anchored ridge used the same correlations and matched its near-best rate for both the fifth trial and the kernel retained. The tuner usually kept a kernel from its first four trials.
+
+\section*{Acknowledgment}
+We thank the Texas Advanced Computing Center at The University of Texas at Austin for providing Lonestar6, where we collected the A100 and H100 timings. Hannah Lu served as primary research supervisor and Mattan Erez as secondary supervisor.
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

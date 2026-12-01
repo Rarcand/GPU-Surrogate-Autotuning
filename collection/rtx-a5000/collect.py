@@ -6,7 +6,7 @@ import argparse,fcntl,json,os,random,signal,subprocess,sys,time
 from pathlib import Path
 SHARED = Path(__file__).resolve().parents[1] / 'shared'
 sys.path.insert(0, str(SHARED))
-from timing_validation import registry,atomic,digest
+from timing_validation import registry,atomic,digest,completed_unit,publish_unit
 
 def query(option,fields):
     r=subprocess.run(['nvidia-smi','--query-'+option+'='+fields,'--format=csv,noheader,nounits'],capture_output=True,text=True,timeout=15,check=True)
@@ -48,8 +48,7 @@ def main():
             label='%s-%02d'%(family,shard);target=a.output/'published'/(label+'.jsonl');summary=target.with_suffix('.summary.json')
             expected=2 if a.smoke else len(units[(family,shard)][1])
             if summary.exists():
-                s=json.loads(summary.read_text())
-                if not s['complete'] or s['rows']!=expected or digest(target)!=s['output_sha256']:raise RuntimeError('Corrupt checkpoint')
+                completed_unit(target, expected, smoke=a.smoke)
                 continue
             if foreign():raise RuntimeError('GPU became occupied before unit')
             attempt=a.output/'attempts'/('%s-%d'%(label,time.time_ns()));attempt.mkdir(parents=True)
@@ -68,14 +67,8 @@ def main():
                 except BaseException as exc:
                     stop();atomic(attempt/'QUARANTINED.json',dict(reason=str(exc)));raise
             if child.returncode:raise RuntimeError('Worker failed; inspect '+str(attempt))
-            s=json.loads(output.with_suffix('.summary.json').read_text())
-            if not s['complete'] or s['rows']!=expected:raise RuntimeError('Incomplete worker output')
-            if a.smoke and s['counts'].get('failed',0):raise RuntimeError('Readiness candidate failed; production blocked')
-            target.parent.mkdir(exist_ok=True)
-            for suffix in ('.jsonl','.summary.json','.protocol.json'):
-                src=output if suffix=='.jsonl' else output.with_suffix(suffix);dst=target if suffix=='.jsonl' else target.with_suffix(suffix)
-                if dst.exists():raise FileExistsError(dst)
-                src.replace(dst)
+            s = completed_unit(output, expected, smoke=a.smoke)
+            publish_unit(output, target)
             print('Published',label,s['rows'],s['counts'],flush=True)
         atomic(a.output/'status.json',dict(phase='complete',expected_rows=manifest['expected_rows']))
     except BaseException as exc:

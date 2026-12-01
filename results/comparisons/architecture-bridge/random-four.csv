@@ -1,0 +1,5 @@
+dtype,mode,policy,success_pct,selected_over_best
+bfloat16,graph,uniform_random_four,61.09317897640706,1.1009409605517466
+bfloat16,individual,uniform_random_four,57.852548965532215,1.2231306300702633
+float16,graph,uniform_random_four,59.16771909700681,1.1063589141839802
+float16,individual,uniform_random_four,53.24908302377074,1.2287201013516473

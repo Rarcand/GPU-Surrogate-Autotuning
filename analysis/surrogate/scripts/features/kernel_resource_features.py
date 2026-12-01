@@ -48,7 +48,10 @@ def features_for_family(rows):
         panel = 2 * d * (bm + 2 * bn)
         registers = bm * (d + bn)
         staged = 4 * d * bn
-        causal = np.asarray([float(str(r['causal']).lower() in ('1', 'true')) for r in rows])
+        # Archive rows use booleans, replay shape keys use numeric 0.0/1.0,
+        # and the original CSV feature path uses text.
+        causal = np.asarray([float(r['causal'] == 1 or str(r['causal']).lower() in ('1', '1.0', 'true'))
+                             for r in rows])
         # This kernel still iterates over every KV tile even in causal mode.
         extra = {'causal': causal, 'kv_steps': kn, 'padded_dot_work': 4 * ctas * kn * bm * bn * d}
     elif family == 'gather':
